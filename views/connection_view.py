@@ -2,6 +2,7 @@
 import streamlit as st
 from html import escape
 from tsf.connection_view import conversations
+from tsf.connection_assessment import report
 from tsf.log_groups import trace_groups
 from views.tsf_review import csv_bytes
 
@@ -54,7 +55,10 @@ def render_connections(rows):
                 x1,x2=(12,288) if forward else (288,12)
                 tip=f"{x2},18 {x2+(10 if not forward else -10)},12 {x2+(10 if not forward else -10)},24"
                 st.markdown(f'<div style="display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #64748b44"><span style="text-align:center">A</span><span style="text-align:center"><strong>{flags}</strong><svg viewBox="0 0 300 36" width="100%" height="36" aria-label="{arrow}"><line x1="{x1}" y1="18" x2="{x2}" y2="18" stroke="{color}" stroke-width="2"/><polygon points="{tip}" fill="{color}"/></svg><small>Line {line} · {interface} {direction} · Seq {seq} · Ack {ack}</small></span><span style="text-align:center">B</span></div>',unsafe_allow_html=True)
+        st.caption(g["Sequence validation"])
+        st.metric("Repeated control-packet signatures",g["Repeated signatures"])
         st.dataframe(g["Events"],hide_index=True)
+        st.download_button("Download investigation report",report(g),"connection-investigation.txt","text/plain",on_click="ignore")
         st.download_button("Export conversation evidence",csv_bytes(g["Events"]),"conversation.csv","text/csv",on_click="ignore")
     else: st.info("No supported TCP or UDP capture lines found.")
     st.subheader("Debug flow evidence sequence")

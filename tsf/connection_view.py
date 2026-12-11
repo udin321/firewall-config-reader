@@ -2,6 +2,7 @@
 import re
 from ipaddress import IPv4Address
 from collections import defaultdict
+from tsf.connection_assessment import assess
 PACKET=re.compile(r'(?P<src>\d{1,3}(?:\.\d{1,3}){3}\.\d+)\s*->\s*(?P<dst>\d{1,3}(?:\.\d{1,3}){3}\.\d+):\s*(?P<detail>.*)',re.I)
 def _number(detail, field):
     m=re.search(r"\b"+field+r"\s*[=:]?\s*(\d+)\b",detail,re.I)
@@ -15,6 +16,9 @@ def conversations(rows):
         detail=m["detail"]
         flags=set(re.findall(r'\b(syn|ack|rst|fin)\b',detail,re.I))
         flags={f.lower() for f in flags}
+        # Numeric acknowledgment fields alone are not explicit ACK flags.
+        if not re.search(r"\back\b(?!\s*[=:]?\s*\d)",detail,re.I) and not re.search(r"\bsyn\s*,?\s*ack\b",detail,re.I):
+            flags.discard("ack")
         protocol = "UDP" if re.search(r"\budp\b", detail, re.I) else "TCP" if flags or re.search(r"\btcp\b", detail, re.I) else ""
         if not protocol: continue
         interface = re.search(r"(\S+)\s+(in|out)\s*$", row["Text"][:m.start()])
@@ -46,5 +50,6 @@ def conversations(rows):
         state="Reset observed" if reset else "FIN observed" if fin else "Handshake flags observed" if complete else "Partial handshake evidence" if syn else "State undetermined"
         if protocol == "UDP":
             state = "Bidirectional traffic observed" if len({e["Source"] for e in events}) > 1 else "One-way traffic observed"
-        result.append({"Protocol":protocol,"File":file,"Endpoint A":a,"Endpoint B":b,"Observed lines":len(events),"State":state,"Forward observations":sum(e["Source"]==a for e in events),"Reverse observations":sum(e["Source"]==b for e in events),"Events":events})
+        assessment=assess(events) if protocol=="TCP" else {"Sequence validation":"Not applicable","Repeated signatures":0}
+        result.append({**assessment,"Protocol":protocol,"File":file,"Endpoint A":a,"Endpoint B":b,"Observed lines":len(events),"State":state,"Forward observations":sum(e["Source"]==a for e in events),"Reverse observations":sum(e["Source"]==b for e in events),"Events":events})
     return result
