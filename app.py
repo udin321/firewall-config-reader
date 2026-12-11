@@ -98,6 +98,10 @@ def inject_css():
         danger = "#cf222e"
         card_bg = "#ffffff"
 
+    from views.vendor_theme import accents
+    vendor_accent = accents()
+    if vendor_accent:
+        accent, accent2 = vendor_accent
     st.markdown(
         f"""
     <style>

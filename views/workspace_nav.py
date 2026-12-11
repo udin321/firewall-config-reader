@@ -22,6 +22,10 @@ DARK_CSS="""<style>
 
 
 def CSS():
+    from views.vendor_theme import accents, vendor
+    colors=accents()
+    if colors and vendor() in ("Palo Alto","FortiGate"):
+        return DARK_CSS.replace("#56dfbb",colors[1]).replace("#39bfa8",colors[0])
     if getattr(getattr(st.context,"theme",None),"type","dark")=="light":
         return DARK_CSS.replace("#164e4b","#d5eee5").replace("#a7f3d0","#075c4d").replace("#28796d","#168575").replace("#c5d7dc","#314c50").replace("#56dfbb","#087565")
     return DARK_CSS

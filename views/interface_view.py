@@ -1,3 +1,4 @@
+from views.vendor_theme import row_style
 """views/interface_view.py — FortiGate & Palo Alto interface tables."""
 
 import streamlit as st
@@ -18,17 +19,17 @@ def render_interface_table(rows: list, vendor: str):
         status = str(row.get("Status", "Enable")).lower()
         itype = str(row.get("Type", "")).lower()
         if itype == "zone":
-            return ["background-color:#dfe6e9;font-weight:bold;color:#2c3e50"] * len(
+            return [row_style("zone")+";font-weight:bold"] * len(
                 row
             )
         if status == "disable":
             return [
-                "background-color:#fdecea;color:#999;text-decoration:line-through"
+                row_style("disabled")+";text-decoration:line-through"
             ] * len(row)
         if itype == "hardwareswitch":
-            return ["background-color:#eaf4fb"] * len(row)
+            return [row_style("switch")] * len(row)
         if "\u2517" in name or "\u00a0" in name:
-            return ["background-color:#f8f9fa"] * len(row)
+            return [row_style("child")] * len(row)
         return [""] * len(row)
 
     # ── legend — uses st.columns so no raw HTML colour boxes needed ───────────

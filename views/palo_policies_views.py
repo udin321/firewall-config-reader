@@ -21,15 +21,16 @@ def _legend():
 
 def _policy_style(df: pd.DataFrame):
     """Returns a style_fn that colours disabled/panorama rows."""
+    from views.vendor_theme import row_style
     disabled_mask = df.get("_disabled", pd.Series([False] * len(df))).tolist()
     panorama_mask = df.get("_panorama", pd.Series([False] * len(df))).tolist()
 
     def _fn(row):
         idx = row.name
         if idx < len(disabled_mask) and disabled_mask[idx]:
-            return ["background-color:#fdecea;color:#999"] * len(row)
+            return [row_style("disabled")] * len(row)
         if idx < len(panorama_mask) and panorama_mask[idx]:
-            return ["background-color:#f3e5f5"] * len(row)
+            return [row_style("panorama")] * len(row)
         return [""] * len(row)
 
     return _fn
