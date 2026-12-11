@@ -649,6 +649,9 @@ def render_sidebar(vendor: str | None):
 
 
 def vendor_card_mark(mark):
+    if mark == "JN":
+        from views.juniper_brand import WORDMARK
+        return WORDMARK
     filename = {"PA": "paloalto_logo.png", "FG": "fortigate_logo.png"}.get(mark)
     if filename:
         path = Path(__file__).resolve().parent / "assets" / filename
@@ -752,7 +755,7 @@ def sanitize_upload(uploaded_file) -> bytes | None:
         )
         return None
 
-    content = uploaded_file.read()
+    content = uploaded_file.getvalue()
 
     size_limit_mb = MAX_TSF_MB if is_tsf else MAX_CONFIG_MB
     if len(content) > size_limit_mb * 1024 * 1024:
@@ -840,11 +843,14 @@ def main():
                     show_parse_progress(uploaded.name)
                     st.session_state.raw_content = content
                     st.session_state.filename = uploaded.name
-                    if name_lower.endswith(".xml"):
+                    from parsers.juniper import is_junos
+                    decoded = content.decode("utf-8-sig", errors="replace")
+                    if is_junos(decoded):
+                        st.session_state.vendor = "Juniper SRX"
+                    elif name_lower.endswith(".xml") or decoded.lstrip().startswith(("<config", "<?xml")):
                         st.session_state.vendor = "Palo Alto"
                     else:
-                        from parsers.juniper import is_junos
-                        st.session_state.vendor = "Juniper SRX" if is_junos(content.decode("utf-8-sig", errors="replace")) else "FortiGate"
+                        st.session_state.vendor = "FortiGate"
                     st.session_state.parsed_data = True
                     st.rerun()
         return

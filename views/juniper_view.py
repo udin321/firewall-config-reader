@@ -2,7 +2,9 @@ import streamlit as st
 import pandas as pd
 from parsers.juniper import parse
 from parsers import juniper_inventory as inv
-import math
+from views.juniper_brand import WORDMARK
+
+NAV = {"Dashboard":["Overview"],"Network":["Interfaces","Routing","Class of service"],"Security":["Security zones","Security policies","NAT","Objects & applications","VPN","Firewall filters"],"Device":["Chassis cluster","System & administration"],"Tools":["Configuration explorer"]}
 
 MODELS = {"Security policies":inv.policies,"Interfaces":inv.interfaces,"Security zones":inv.zones,"Objects & applications":inv.applications,"NAT":inv.nat,"Chassis cluster":inv.cluster}
 
@@ -36,7 +38,12 @@ def render(raw):
     cols[0].metric("Statements",len(df))
     cols[1].metric("Top-level sections",df.Section.nunique())
     cols[2].metric("Inactive statements",int((df.State=="Inactive").sum()))
-    menu=st.sidebar.radio("Juniper navigation",["Overview",*MENUS],key="juniper_navigation")
+    with st.sidebar:
+        st.markdown(WORDMARK,unsafe_allow_html=True)
+        st.caption("JUNOS CONFIGURATION")
+        group=st.radio("Workspace",list(NAV),key="juniper_group")
+        menu=st.radio("Menu",NAV[group],key="juniper_menu_"+group)
+    st.caption("Juniper SRX / "+group+" / "+menu)
     if menu=="Overview":
         st.subheader("Configuration inventory")
         cards=st.columns(4)
@@ -63,12 +70,19 @@ def render(raw):
             st.dataframe(summary,hide_index=True,use_container_width=True)
             if not summary.empty:
                 selected=st.selectbox("Inspect record",summary.index.tolist(),format_func=lambda i: " · ".join(str(summary.loc[i,c]) for c in summary.columns[:3]),key="juniper_record_"+menu)
-                st.json(summary.loc[selected].to_dict())
+                with st.expander("Selected configuration record",expanded=True):
+                    record=summary.loc[selected].to_dict()
+                    st.dataframe(pd.DataFrame({"Property":list(record),"Value":[str(x) for x in record.values()]}),hide_index=True,use_container_width=True)
+                    if menu=="Security policies":
+                        st.caption("Configured match and action; not a live traffic decision.")
             st.markdown("#### Configuration statements")
     prefixes=MENUS[menu]
     if prefixes:
         mask=df.apply(lambda row:any(row.Path==p or row.Path.startswith(p+" / ") or row.Section==p or (p=="address-book" and " / address-book" in row.Path) for p in prefixes),axis=1)
         df=df[mask]
+    if menu=="Configuration explorer":
+        section=st.selectbox("Configuration section",["All",*sorted(df.Section.unique())])
+        if section!="All": df=df[df.Section==section]
     q=st.text_input("Search configuration",key="juniper_search_"+menu)
     if q:
         df=df[df.astype(str).apply(lambda c:c.str.contains(q,case=False,regex=False)).any(axis=1)]

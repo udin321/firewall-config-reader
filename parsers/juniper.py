@@ -22,8 +22,9 @@ def parse(raw):
     start=1
     line=1
     last=0
-    if re.search(r'(?m)^set\s+',raw) and not re.search(r'(?m)^\s*(?:system|security|interfaces|groups)\s*\{',raw):
+    if re.search(r'(?m)^\s*set\s+',raw) and not re.search(r'(?m)^\s*(?:system|security|interfaces|groups)\s*\{',raw):
         for n,s in enumerate(raw.splitlines(),1):
+            s=s.strip()
             if s.startswith(("set ","deactivate ","activate ")):
                 cmd,_,rest=s.partition(" ")
                 rows.append({"Section":rest.split()[0] if rest.split() else "", "Path":" / ".join(masked([rest])), "Statement":cmd,"Line":n,"State":"Directive"})
