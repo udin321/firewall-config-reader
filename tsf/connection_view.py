@@ -1,4 +1,4 @@
-"""Passive, read-only conversation summaries for captured TCP text."""
+"""Passive, read-only conversation summaries for captured IPv4 traffic text."""
 import re
 from collections import defaultdict
 PACKET=re.compile(r'(?P<src>\d{1,3}(?:\.\d{1,3}){3}\.\d+)\s*->\s*(?P<dst>\d{1,3}(?:\.\d{1,3}){3}\.\d+):\s*(?P<detail>.*)',re.I)
@@ -10,12 +10,14 @@ def conversations(rows):
         detail=m["detail"]
         flags=set(re.findall(r'\b(syn|ack|rst|fin)\b',detail,re.I))
         flags={f.lower() for f in flags}
-        if not flags and not re.search(r'\btcp\b',detail,re.I): continue
+        protocol = "UDP" if re.search(r"\budp\b", detail, re.I) else "TCP" if flags or re.search(r"\btcp\b", detail, re.I) else ""
+        if not protocol: continue
+        interface = re.search(r"(\S+)\s+(in|out)\s*$", row["Text"][:m.start()])
         a,b=m["src"],m["dst"]
-        key=(row["File"],*sorted((a,b)))
-        groups[key].append({"Source":a,"Destination":b,"Flags":", ".join(sorted(flags)) or "TCP","Line":row["Line"],"Timestamp":row["Timestamp"],"Evidence":row["Text"]})
+        key=(row["File"],protocol,*sorted((a,b)))
+        groups[key].append({"Source":a,"Destination":b,"Flags":", ".join(sorted(flags)) or protocol,"Interface":interface.group(1) if interface else "", "Direction":interface.group(2) if interface else "","Line":row["Line"],"Timestamp":row["Timestamp"],"Evidence":row["Text"]})
     result=[]
-    for (file,a,b),events in groups.items():
+    for (file,protocol,a,b),events in groups.items():
         syn=None; reply=False; complete=False; reset=False; fin=False
         for e in events:
             flags=set(e["Flags"].split(", "))
@@ -29,5 +31,7 @@ def conversations(rows):
             elif syn and direction==syn and reply and "ack" in flags and "syn" not in flags:
                 complete=True
         state="Reset observed" if reset else "FIN observed" if fin else "Handshake flags observed" if complete else "Partial handshake evidence" if syn else "State undetermined"
-        result.append({"File":file,"Endpoint A":a,"Endpoint B":b,"Observed lines":len(events),"State":state,"Events":events})
+        if protocol == "UDP":
+            state = "Bidirectional traffic observed" if len({e["Source"] for e in events}) > 1 else "One-way traffic observed"
+        result.append({"Protocol":protocol,"File":file,"Endpoint A":a,"Endpoint B":b,"Observed lines":len(events),"State":state,"Events":events})
     return result
