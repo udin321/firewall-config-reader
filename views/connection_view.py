@@ -9,10 +9,10 @@ from views.tsf_review import csv_bytes
 
 def render_connections(rows):
     st.subheader("Traffic connection investigation")
-    st.caption("IPv4 TCP and UDP text captures. Grouped by endpoint pair and file; repeated observations, reused ports and NAT can prevent reliable session reconstruction.")
+    st.caption("IPv4 and selected IPv6 TCP, UDP and ICMP text captures. Grouped by endpoint pair and file; repeated observations, reused ports and NAT can prevent reliable session reconstruction.")
     groups=conversations(rows)
     if groups:
-        protocol=st.selectbox("Protocol",["All","TCP","UDP"],key="connection_protocol")
+        protocol=st.selectbox("Protocol",["All","TCP","UDP","ICMP"],key="connection_protocol")
         query=st.text_input("Filter endpoint or filename",key="connection_query").strip().lower()
         groups=[g for g in groups if (protocol=="All" or g["Protocol"]==protocol) and (not query or query in " ".join([g["Endpoint A"],g["Endpoint B"],g["File"]]).lower())]
         if not groups:
@@ -61,7 +61,7 @@ def render_connections(rows):
         st.dataframe(g["Events"],hide_index=True)
         st.subheader("Related debug evidence")
         matches=candidates(g,trace_index(rows))
-        st.caption("Candidate matches only; time, NAT and session identity are not verified.")
+        st.caption("Candidate matches ranked by nearest comparable timestamp when available; clock alignment, NAT and session identity are not verified.")
         if matches:
             st.dataframe(matches[:100],hide_index=True)
             st.download_button("Export candidate references",csv_bytes(matches),"candidate-references.csv","text/csv",on_click="ignore")
@@ -69,7 +69,7 @@ def render_connections(rows):
             st.info("No matching endpoint and protocol evidence found.")
         st.download_button("Download investigation report",report(g),"connection-investigation.txt","text/plain",on_click="ignore")
         st.download_button("Export conversation evidence",csv_bytes(g["Events"]),"conversation.csv","text/csv",on_click="ignore")
-    else: st.info("No supported TCP or UDP capture lines found.")
+    else: st.info("No supported capture lines found.")
     st.subheader("Debug flow evidence sequence")
     traces=trace_groups(rows)
     if traces:
