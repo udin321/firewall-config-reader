@@ -2,7 +2,7 @@ from html import escape
 import re
 import streamlit as st
 
-CSS = """<style>
+DARK_CSS = """<style>
 .stApp {background:#101820!important;color:#e5edf2!important;}
 [data-testid="stSidebar"] {background:#111c23!important;border-right:1px solid #293c43;}
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {color:#c5d7dc;}
@@ -23,6 +23,13 @@ CSS = """<style>
 .jn-node small {display:block;color:#a9c3c7;margin-top:4px;}
 .jn-reth {background:#164e4b;color:#a7f3d0;border-radius:8px;padding:12px;text-align:center;margin:12px auto;max-width:440px;}
 </style>"""
+
+def css():
+    theme=getattr(getattr(st.context,"theme",None),"type","dark")
+    if theme!="light":
+        return DARK_CSS
+    palette={"#101820":"#f5f8f7","#e5edf2":"#18343a","#111c23":"#edf5f2","#293c43":"#c5d9d4","#c5d7dc":"#314c50","#164e4b":"#d5eee5","#72ead1":"#075c4d","#20383c":"#e1f0eb","#1c2b35":"#ffffff","#2a4148":"#c5d9d4","#56dfbb":"#087565","#c4d5db":"#314c50","#a8bec5":"#526b70","#172831":"#ffffff","#29454a":"#c5d9d4","#dce9ec":"#18343a","#a9c3c7":"#526b70","#203b43":"#e1f0eb","#39bfa8":"#168575","#a7f3d0":"#075c4d"}
+    return re.sub("|".join(map(re.escape,palette)),lambda m:palette[m.group()],DARK_CSS)
 
 def profile(rows):
     version=next((r["Statement"].partition(" ")[2] for r in rows if r["Section"]=="version"),"Not found")

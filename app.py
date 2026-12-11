@@ -70,7 +70,7 @@ def require_auth():
 
 # ── CSS injection ─────────────────────────────────────────────────────────────
 def inject_css():
-    theme = st.session_state.get("theme", "dark")
+    theme = getattr(getattr(st.context, "theme", None), "type", "dark") or "dark"
     if theme == "dark":
         bg = "#101015"
         bg2 = "#191921"
@@ -111,7 +111,7 @@ def inject_css():
     }}
 
     /* ── Hide default streamlit chrome ─────────────── */
-    #MainMenu, footer, header {{ visibility: hidden; }}
+    footer {{ visibility: hidden; }}
     .block-container {{ padding-top: 1rem !important; max-width: 100% !important; }}
 
     /* ── Custom topbar ──────────────────────────────── */
@@ -638,9 +638,8 @@ def render_sidebar(vendor: str | None):
             st.caption("Choose a workspace above to begin.")
         st.divider()
         st.caption("DISPLAY")
-        theme = st.session_state.get("theme", "dark")
-        if st.button("Switch to light mode" if theme == "dark" else "Switch to dark mode", key="theme_toggle", use_container_width=True):
-            st.session_state.theme = "light" if theme == "dark" else "dark"
+        st.caption("Change Light / Dark in the top-right menu → Settings → Theme.")
+        if st.button("Refresh appearance",key="theme_refresh",use_container_width=True):
             st.rerun()
         st.divider()
         st.caption("DATA HANDLING")
@@ -788,9 +787,6 @@ def sanitize_upload(uploaded_file) -> bytes | None:
 
 # ── Main app ──────────────────────────────────────────────────────────────────
 def main():
-    # Initialize theme
-    if "theme" not in st.session_state:
-        st.session_state.theme = "dark"
 
     # Auth gate
     if not require_auth():
@@ -799,7 +795,7 @@ def main():
     # Inject CSS
     inject_css()
     from views.workspace_nav import CSS as NAV_CSS
-    st.markdown(NAV_CSS,unsafe_allow_html=True)
+    st.markdown(NAV_CSS(),unsafe_allow_html=True)
 
     # Topbar
     render_topbar()

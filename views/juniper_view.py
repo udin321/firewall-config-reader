@@ -3,7 +3,7 @@ import pandas as pd
 from parsers.juniper import parse
 from parsers import juniper_inventory as inv
 from views.juniper_brand import WORDMARK
-from views.juniper_style import CSS, profile, topology
+from views.juniper_style import css, profile, topology
 from views.workspace_nav import sidebar_menu
 
 NAV = {"Dashboard":["Overview"],"Network":["Interfaces","Routing","Class of service"],"Security":["Security zones","Security policies","NAT","Objects & applications","VPN","Firewall filters"],"Device":["Chassis cluster","System & administration"],"Tools":["Configuration explorer"]}
@@ -26,7 +26,7 @@ MENUS = {
 }
 
 def render(raw):
-    st.markdown(CSS,unsafe_allow_html=True)
+    st.markdown(css(),unsafe_allow_html=True)
     rows,warnings=parse(raw)
     st.markdown("""<div style="border:1px solid #148a80;border-left:5px solid #14b8a6;border-radius:14px;padding:20px;margin:8px 0 18px;background:linear-gradient(115deg,#0f3440,#163e42);color:#e6fffb"><small>JUNOS OS / CONFIGURATION WORKSPACE</small><h2 style="margin:6px 0;color:#e6fffb">Juniper SRX</h2><span>Explore · Inspect · Understand</span></div>""",unsafe_allow_html=True)
     st.caption("J-Web-inspired offline inventory · Configured settings only · No live device status")

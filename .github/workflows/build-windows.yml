@@ -21,7 +21,7 @@ jobs:
       - run: .\.ci-venv\Scripts\python.exe -m pip check
       - run: .\.ci-venv\Scripts\python.exe -m unittest discover -s tests -p 'test_*.py'
       - run: Set-Content -Path build_version.txt -Value $env:GITHUB_SHA
-      - run:  .\.ci-venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onefile --name FirewallConfigReader --collect-all streamlit --collect-all uvicorn --collect-all starlette --collect-all anyio --collect-all websockets --collect-all httptools --collect-all pandas --collect-all openpyxl --collect-all pyarrow --collect-all altair --collect-all reportlab --collect-all docx --collect-all parsers --collect-all tsf --collect-all views --recursive-copy-metadata streamlit --add-data "app.py;." --add-data "parsers;parsers" --add-data "tsf;tsf" --add-data "views;views" --add-data "assets;assets" --add-data "build_version.txt;." desktop_launcher.py
+      - run:  .\.ci-venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onefile --name FirewallConfigReader --collect-all streamlit --collect-all uvicorn --collect-all starlette --collect-all anyio --collect-all websockets --collect-all httptools --collect-all pandas --collect-all openpyxl --collect-all pyarrow --collect-all altair --collect-all reportlab --collect-all docx --collect-all parsers --collect-all tsf --collect-all views --recursive-copy-metadata streamlit --add-data ".streamlit/config.toml;.streamlit" --add-data "app.py;." --add-data "parsers;parsers" --add-data "tsf;tsf" --add-data "views;views" --add-data "assets;assets" --add-data "build_version.txt;." desktop_launcher.py
       - name: Local server smoke test
         shell: pwsh
         run: |

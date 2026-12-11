@@ -1,5 +1,15 @@
 [theme]
-base = "dark"
+primaryColor = "#168575"
+
+[theme.light]
+primaryColor = "#087565"
+backgroundColor = "#F5F8F7"
+secondaryBackgroundColor = "#E6F0ED"
+textColor = "#18343A"
+borderColor = "#C5D9D4"
+dataframeHeaderBackgroundColor = "#D5E9E3"
+
+[theme.dark]
 primaryColor = "#36BFA5"
 backgroundColor = "#101820"
 secondaryBackgroundColor = "#1C2B35"

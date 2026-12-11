@@ -12,10 +12,16 @@ def sidebar_menu(options,key,indent=False):
             st.rerun()
     return st.session_state[key]
 
-CSS="""<style>
+DARK_CSS="""<style>
 [data-testid="stSidebar"] [data-testid="stButton"] button {justify-content:flex-start;border-radius:8px;min-height:36px;border:1px solid transparent;}
 [data-testid="stSidebar"] [data-testid="stButton"] button[kind="primary"] {background:#164e4b!important;color:#a7f3d0!important;border-color:#28796d!important;}
 [data-testid="stSidebar"] [data-testid="stButton"] button[kind="secondary"] {background:transparent!important;color:#c5d7dc!important;}
 [data-testid="stSidebar"] [data-testid="stButton"] button:hover {border-color:#39bfa8!important;}
 [data-testid="stTabs"] [role="tab"][aria-selected="true"] {color:#56dfbb!important;border-bottom:2px solid #56dfbb!important;}
 </style>"""
+
+
+def CSS():
+    if getattr(getattr(st.context,"theme",None),"type","dark")=="light":
+        return DARK_CSS.replace("#164e4b","#d5eee5").replace("#a7f3d0","#075c4d").replace("#28796d","#168575").replace("#c5d7dc","#314c50").replace("#56dfbb","#087565")
+    return DARK_CSS

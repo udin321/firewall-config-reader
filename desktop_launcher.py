@@ -6,19 +6,17 @@ from multiprocessing import freeze_support
 
 def main():
     freeze_support()
+    root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    os.chdir(root)
     from streamlit.web import cli
     if getattr(sys, "frozen", False) and os.environ.get("FW_DESKTOP_SMOKE") != "1":
         from desktop_updates import show_update
         show_update(Path(sys._MEIPASS))
-    root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
     sys.path.insert(0, str(root))
     sys.argv = ["streamlit", "run", str(root / "app.py"),
                 "--global.developmentMode=false", "--server.address=127.0.0.1", "--server.port=8501",
                 "--server.headless=" + ("true" if os.environ.get("FW_DESKTOP_SMOKE") == "1" else "false"), "--browser.gatherUsageStats=false",
-                "--server.fileWatcherType=none", "--server.runOnSave=false",
-                "--theme.base=dark", "--theme.primaryColor=#36BFA5", "--theme.backgroundColor=#101820",
-                "--theme.secondaryBackgroundColor=#1C2B35", "--theme.textColor=#E5EDF2",
-                "--theme.borderColor=#304650", "--theme.dataframeHeaderBackgroundColor=#203C43"]
+                "--server.fileWatcherType=none", "--server.runOnSave=false"]
     return cli.main()
 
 if __name__ == "__main__":
