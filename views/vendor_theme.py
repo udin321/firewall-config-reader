@@ -15,7 +15,7 @@ def accents():
     return (p[:2] if dark_mode() else p[2:]) if p else None
 
 def row_style(kind):
-    dark={"zone":("#303d46","#e5edf2"),"disabled":("#40262e","#ffb9c0"),"switch":("#203c4a","#d4efff"),"child":("#202b34","#e5edf2"),"panorama":("#39304a","#eadcff")}
-    light={"zone":("#dfe6e9","#263746"),"disabled":("#fdecea","#842a35"),"switch":("#eaf4fb","#174b69"),"child":("#f0f4f6","#243746"),"panorama":("#f3e5f5","#56336a")}
+    dark={"highlight":("#44351e","#ffe5a3"),"zone":("#303d46","#e5edf2"),"disabled":("#40262e","#ffb9c0"),"switch":("#203c4a","#d4efff"),"child":("#202b34","#e5edf2"),"panorama":("#39304a","#eadcff")}
+    light={"highlight":("#fff3cd","#533b0b"),"zone":("#dfe6e9","#263746"),"disabled":("#fdecea","#842a35"),"switch":("#eaf4fb","#174b69"),"child":("#f0f4f6","#243746"),"panorama":("#f3e5f5","#56336a")}
     bg,fg=(dark if dark_mode() else light)[kind]
     return f"background-color:{bg};color:{fg}"

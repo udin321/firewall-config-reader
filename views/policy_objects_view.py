@@ -430,7 +430,8 @@ def render_policy_objects(parser):
         # ── Firewall Policy table ──────────────────────────────────────────
         def _hl_pol(row):
             if str(row.get("Status", "")).lower() == "disable":
-                return ["background-color:#fff3cd"] * len(row)
+                from views.vendor_theme import row_style
+                return [row_style("highlight")] * len(row)
             return [""] * len(row)
 
         if rows:
@@ -451,7 +452,8 @@ def render_policy_objects(parser):
 
         def _hl_pp(row):
             if str(row.get("Status", "")).lower() == "disable":
-                return ["background-color:#fff3cd"] * len(row)
+                from views.vendor_theme import row_style
+                return [row_style("highlight")] * len(row)
             return [""] * len(row)
 
         if rows:
