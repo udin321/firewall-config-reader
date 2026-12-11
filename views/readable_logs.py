@@ -60,7 +60,7 @@ def render(state=None):
         query=st.text_input("Search event or raw evidence",placeholder="Search the original log text")
     filtered=[r for r in rows if r['Category'] in chosen and r['Level'] in severity and query.casefold() in r['Text'].casefold()]
     st.caption(f"Showing {len(filtered):,} of {len(rows):,} parsed lines. VPN session pairs use the full parsed input.")
-    overview,timeline,sessions,diagnostics,connections,raw=st.tabs(["Overview","Event timeline","VPN sessions","Diagnostic findings","Connection visualization","Original evidence"])
+    overview,timeline,sessions,diagnostics,connections,raw=st.tabs([":material/dashboard: Overview",":material/timeline: Event timeline",":material/lock: VPN sessions",":material/analytics: Diagnostic findings",":material/lan: Connection visualization",":material/description: Original evidence"])
     with overview:
         st.bar_chart(pd.Series([r['Category'] for r in filtered],dtype='str').value_counts())
         st.caption("Categories are format/keyword hints, not confirmed diagnoses.")

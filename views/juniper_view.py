@@ -4,6 +4,7 @@ from parsers.juniper import parse
 from parsers import juniper_inventory as inv
 from views.juniper_brand import WORDMARK
 from views.juniper_style import CSS, profile, topology
+from views.workspace_nav import sidebar_menu
 
 NAV = {"Dashboard":["Overview"],"Network":["Interfaces","Routing","Class of service"],"Security":["Security zones","Security policies","NAT","Objects & applications","VPN","Firewall filters"],"Device":["Chassis cluster","System & administration"],"Tools":["Configuration explorer"]}
 
@@ -43,8 +44,9 @@ def render(raw):
     with st.sidebar:
         st.markdown(WORDMARK,unsafe_allow_html=True)
         st.caption("JUNOS CONFIGURATION")
-        group=st.radio("Workspace",list(NAV),key="juniper_group")
-        menu=st.radio("Menu",NAV[group],key="juniper_menu_"+group)
+        group=sidebar_menu(list(NAV),"juniper_group")
+        st.caption(group.upper())
+        menu=sidebar_menu(NAV[group],"juniper_menu_"+group,indent=True)
     st.caption("Juniper SRX / "+group+" / "+menu)
     if menu=="Overview":
         st.subheader("Overview")

@@ -798,11 +798,13 @@ def main():
 
     # Inject CSS
     inject_css()
+    from views.workspace_nav import CSS as NAV_CSS
+    st.markdown(NAV_CSS,unsafe_allow_html=True)
 
     # Topbar
     render_topbar()
 
-    mode = st.radio("Workspace", ["Configuration Reader / TSF", "Configuration Comparison", "Log Analyzer"], horizontal=True, key="workspace_mode", label_visibility="collapsed")
+    mode = st.segmented_control("Workspace", ["Configuration Reader / TSF", "Configuration Comparison", "Log Analyzer"], default="Configuration Reader / TSF", key="workspace_mode_segmented", label_visibility="collapsed") or "Configuration Reader / TSF"
     st.caption({"Configuration Reader / TSF": "Inspect a configuration or technical support archive.", "Configuration Comparison": "Review differences between two configuration snapshots.", "Log Analyzer": "Explore diagnostic events, VPN sessions and connection evidence."}[mode])
     if mode == "Log Analyzer":
         render_sidebar(None)
