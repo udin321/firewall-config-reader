@@ -3,6 +3,7 @@ import pandas as pd
 from parsers.juniper import parse
 from parsers import juniper_inventory as inv
 from views.juniper_brand import WORDMARK
+from views.juniper_style import CSS, profile, topology
 
 NAV = {"Dashboard":["Overview"],"Network":["Interfaces","Routing","Class of service"],"Security":["Security zones","Security policies","NAT","Objects & applications","VPN","Firewall filters"],"Device":["Chassis cluster","System & administration"],"Tools":["Configuration explorer"]}
 
@@ -24,6 +25,7 @@ MENUS = {
 }
 
 def render(raw):
+    st.markdown(CSS,unsafe_allow_html=True)
     rows,warnings=parse(raw)
     st.markdown("""<div style="border:1px solid #148a80;border-left:5px solid #14b8a6;border-radius:14px;padding:20px;margin:8px 0 18px;background:linear-gradient(115deg,#0f3440,#163e42);color:#e6fffb"><small>JUNOS OS / CONFIGURATION WORKSPACE</small><h2 style="margin:6px 0;color:#e6fffb">Juniper SRX</h2><span>Explore · Inspect · Understand</span></div>""",unsafe_allow_html=True)
     st.caption("J-Web-inspired offline inventory · Configured settings only · No live device status")
@@ -45,15 +47,23 @@ def render(raw):
         menu=st.radio("Menu",NAV[group],key="juniper_menu_"+group)
     st.caption("Juniper SRX / "+group+" / "+menu)
     if menu=="Overview":
-        st.subheader("Configuration inventory")
+        st.subheader("Overview")
+        profile(rows)
         cards=st.columns(4)
         for card,label,fn in zip(cards,["Policies","Interfaces","Zones","Applications"],[inv.policies,inv.interfaces,inv.zones,inv.applications]):
             card.metric(label,len(fn(rows)))
         st.caption("Counts reflect explicitly configured hierarchical objects, not inherited or live state.")
+        topology(rows,inv.interfaces(rows))
         st.bar_chart(df.Section.value_counts())
         st.dataframe(df.groupby("Section",sort=False).size().rename("Statements"),use_container_width=True)
         return
     st.subheader(menu)
+    if menu=="Chassis cluster": topology(rows,inv.interfaces(rows))
+    if menu=="Security policies":
+        policies=inv.policies(rows)
+        c1,c2=st.columns(2)
+        c1.metric("Policies",len(policies))
+        c2.metric("Zone pairs",len({(p["From zone"],p["To zone"]) for p in policies}))
     if menu in MODELS:
         records=MODELS[menu](rows)
         if records:
