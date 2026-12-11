@@ -677,9 +677,10 @@ def render_landing():
     """, unsafe_allow_html=True)
     st.subheader("Start an analysis")
     st.caption("Choose a supported file below. The reader detects the format automatically.")
-    for col, (mark, name, description, formats) in zip(st.columns(3), [
+    for col, (mark, name, description, formats) in zip(st.columns(4), [
         ("PA", "Palo Alto Networks", "Policies, objects, network and device settings", ".xml"),
         ("FG", "FortiGate", "Interfaces, policies, VPN and system settings", ".conf / .txt"),
+        ("JN", "Juniper SRX", "Junos configuration, zones, policies and cluster settings", ".conf / .txt"),
         ("TS", "Technical support file", "File explorer, health checks and diagnostic evidence", ".zip / .tar / .tgz / .tar.gz"),
     ]):
         with col:
@@ -694,7 +695,7 @@ def render_landing():
     uploaded = st.file_uploader(
         "Drag & drop a config file or TSF archive (.zip / .tar / .tgz / .tar.gz) here, or click to browse",
         help=(
-            "Config files: Palo Alto .xml | FortiGate .conf / .txt  (max 50 MB)\n"
+            "Config files: Palo Alto .xml | FortiGate / Juniper .conf / .txt  (max 50 MB)\n"
             "TSF packages: .zip / .tar / .tgz / .tar.gz  (max 500 MB)"
         ),
         label_visibility="visible",
@@ -710,7 +711,7 @@ def render_landing():
 def show_parse_progress(filename: str):
     steps = [
         "Reading file...",
-        "Parsing XML structure...",
+        "Reading configuration structure...",
         "Extracting policies...",
         "Resolving objects...",
         "Building index...",
@@ -842,7 +843,8 @@ def main():
                     if name_lower.endswith(".xml"):
                         st.session_state.vendor = "Palo Alto"
                     else:
-                        st.session_state.vendor = "FortiGate"
+                        from parsers.juniper import is_junos
+                        st.session_state.vendor = "Juniper SRX" if is_junos(content.decode("utf-8-sig", errors="replace")) else "FortiGate"
                     st.session_state.parsed_data = True
                     st.rerun()
         return
@@ -893,7 +895,10 @@ def main():
     try:
         content = st.session_state.raw_content
 
-        if vendor == "Palo Alto":
+        if vendor == "Juniper SRX":
+            from views.juniper_view import render
+            render(content.decode("utf-8-sig", errors="replace"))
+        elif vendor == "Palo Alto":
             import xml.etree.ElementTree as ET
             from parsers.palo_policies import PaloPoliciesParser
             from parsers.palo_objects import PaloObjectsParser
