@@ -6,11 +6,15 @@ from tsf.log_groups import trace_groups
 from views.tsf_review import csv_bytes
 
 def render_connections(rows):
-    st.subheader("Observed TCP conversations")
-    st.caption("IPv4 TCP text captures only. Grouped by endpoint pair and file; repeated observations, reused ports and NAT can prevent reliable session reconstruction.")
+    st.subheader("Traffic connection investigation")
+    st.caption("IPv4 TCP and UDP text captures. Grouped by endpoint pair and file; repeated observations, reused ports and NAT can prevent reliable session reconstruction.")
     groups=conversations(rows)
     if groups:
         summary=[{k:v for k,v in g.items() if k!="Events"} for g in groups]
+        a,b,c=st.columns(3)
+        a.metric("Conversations",len(groups))
+        b.metric("TCP",sum(g["Protocol"]=="TCP" for g in groups))
+        c.metric("UDP",sum(g["Protocol"]=="UDP" for g in groups))
         st.dataframe(summary,hide_index=True)
         i=st.selectbox("Observed conversation",range(len(groups)),format_func=lambda i:f'{groups[i]["Endpoint A"]} ↔ {groups[i]["Endpoint B"]} | {groups[i]["File"]}')
         g=groups[i]
@@ -19,7 +23,9 @@ def render_connections(rows):
         c2.metric("Captured lines",g["Observed lines"])
         st.caption("Sequence of observed lines (first 100); not proof of delivery or application success.")
         with st.container(border=True):
-            left,right=st.columns(2)
+            left,firewall,right=st.columns(3)
+            firewall.markdown("**FortiGate**")
+            firewall.caption("Capture observations")
             left.markdown("**Endpoint A**")
             left.code(g["Endpoint A"],language=None)
             right.markdown("**Endpoint B**")
@@ -29,9 +35,12 @@ def render_connections(rows):
                 arrow="→" if forward else "←"
                 flags=escape(event["Flags"])
                 line=escape(str(event["Line"]))
-                st.markdown(f'<div style="display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #64748b44"><span style="text-align:center">A</span><span style="text-align:center"><strong>{arrow} {flags}</strong><br><small>Line {line}</small></span><span style="text-align:center">B</span></div>',unsafe_allow_html=True)
+                interface=escape(event.get("Interface","") or "Unknown interface")
+                direction=escape(event.get("Direction",""))
+                st.markdown(f'<div style="display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #64748b44"><span style="text-align:center">A</span><span style="text-align:center"><strong>{arrow} {flags}</strong><br><small>Line {line} · {interface} {direction}</small></span><span style="text-align:center">B</span></div>',unsafe_allow_html=True)
+        st.dataframe(g["Events"],hide_index=True)
         st.download_button("Export conversation evidence",csv_bytes(g["Events"]),"conversation.csv","text/csv",on_click="ignore")
-    else: st.info("No supported TCP capture lines found.")
+    else: st.info("No supported TCP or UDP capture lines found.")
     st.subheader("Debug flow evidence sequence")
     traces=trace_groups(rows)
     if traces:
