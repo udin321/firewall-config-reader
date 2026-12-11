@@ -1,6 +1,10 @@
 import streamlit as st
 import pandas as pd
 from parsers.juniper import parse
+from parsers import juniper_inventory as inv
+import math
+
+MODELS = {"Security policies":inv.policies,"Interfaces":inv.interfaces,"Security zones":inv.zones,"Objects & applications":inv.applications,"NAT":inv.nat,"Chassis cluster":inv.cluster}
 
 MENUS = {
     "Interfaces": ("interfaces",),
@@ -19,7 +23,7 @@ MENUS = {
 
 def render(raw):
     rows,warnings=parse(raw)
-    st.title("Juniper SRX · Configuration workspace")
+    st.markdown("""<div style="border:1px solid #148a80;border-left:5px solid #14b8a6;border-radius:14px;padding:20px;margin:8px 0 18px;background:linear-gradient(115deg,#0f3440,#163e42);color:#e6fffb"><small>JUNOS OS / CONFIGURATION WORKSPACE</small><h2 style="margin:6px 0;color:#e6fffb">Juniper SRX</h2><span>Explore · Inspect · Understand</span></div>""",unsafe_allow_html=True)
     st.caption("J-Web-inspired offline inventory · Configured settings only · No live device status")
     st.warning("Use sanitized backups only. Credential masking is best effort; configuration details may be sensitive.")
     for warning in warnings[:10]:
@@ -35,10 +39,32 @@ def render(raw):
     menu=st.sidebar.radio("Juniper navigation",["Overview",*MENUS],key="juniper_navigation")
     if menu=="Overview":
         st.subheader("Configuration inventory")
+        cards=st.columns(4)
+        for card,label,fn in zip(cards,["Policies","Interfaces","Zones","Applications"],[inv.policies,inv.interfaces,inv.zones,inv.applications]):
+            card.metric(label,len(fn(rows)))
+        st.caption("Counts reflect explicitly configured hierarchical objects, not inherited or live state.")
         st.bar_chart(df.Section.value_counts())
         st.dataframe(df.groupby("Section",sort=False).size().rename("Statements"),use_container_width=True)
         return
     st.subheader(menu)
+    if menu in MODELS:
+        records=MODELS[menu](rows)
+        if records:
+            st.markdown("#### Configuration summary")
+            summary=pd.DataFrame(records)
+            if menu=="Security policies":
+                c1,c2=st.columns(2)
+                src=c1.selectbox("From zone",["All",*summary["From zone"].unique().tolist()])
+                dst=c2.selectbox("To zone",["All",*summary["To zone"].unique().tolist()])
+                if src!="All": summary=summary[summary["From zone"]==src]
+                if dst!="All": summary=summary[summary["To zone"]==dst]
+            term=st.text_input("Search summary",key="juniper_summary_"+menu)
+            if term: summary=summary[summary.astype(str).apply(lambda c:c.str.contains(term,case=False,regex=False)).any(axis=1)]
+            st.dataframe(summary,hide_index=True,use_container_width=True)
+            if not summary.empty:
+                selected=st.selectbox("Inspect record",summary.index.tolist(),format_func=lambda i: " · ".join(str(summary.loc[i,c]) for c in summary.columns[:3]),key="juniper_record_"+menu)
+                st.json(summary.loc[selected].to_dict())
+            st.markdown("#### Configuration statements")
     prefixes=MENUS[menu]
     if prefixes:
         mask=df.apply(lambda row:any(row.Path==p or row.Path.startswith(p+" / ") or row.Section==p or (p=="address-book" and " / address-book" in row.Path) for p in prefixes),axis=1)
@@ -50,6 +76,7 @@ def render(raw):
     if df.empty:
         st.info("No matching configuration statements.")
         return
-    page=st.number_input("Page",min_value=1,max_value=max(1,(len(df)+199)//200),step=1,key="juniper_page_"+menu)
+    max_page=max(1,(len(df)+199)//200)
+    page=st.number_input("Page",min_value=1,max_value=max_page,step=1,key="juniper_page_"+menu+"_"+str(max_page))
     st.dataframe(df.iloc[(page-1)*200:page*200],hide_index=True,use_container_width=True)
     st.caption("Use the configuration explorer for sections not represented in dedicated menus.")
