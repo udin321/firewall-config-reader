@@ -3,6 +3,7 @@ import streamlit as st
 from html import escape
 from tsf.connection_view import conversations
 from tsf.connection_assessment import report
+from tsf.connection_correlation import trace_index, candidates
 from tsf.log_groups import trace_groups
 from views.tsf_review import csv_bytes
 
@@ -58,6 +59,14 @@ def render_connections(rows):
         st.caption(g["Sequence validation"])
         st.metric("Repeated control-packet signatures",g["Repeated signatures"])
         st.dataframe(g["Events"],hide_index=True)
+        st.subheader("Related debug evidence")
+        matches=candidates(g,trace_index(rows))
+        st.caption("Candidate matches only; time, NAT and session identity are not verified.")
+        if matches:
+            st.dataframe(matches[:100],hide_index=True)
+            st.download_button("Export candidate references",csv_bytes(matches),"candidate-references.csv","text/csv",on_click="ignore")
+        else:
+            st.info("No matching endpoint and protocol evidence found.")
         st.download_button("Download investigation report",report(g),"connection-investigation.txt","text/plain",on_click="ignore")
         st.download_button("Export conversation evidence",csv_bytes(g["Events"]),"conversation.csv","text/csv",on_click="ignore")
     else: st.info("No supported TCP or UDP capture lines found.")
@@ -71,4 +80,4 @@ def render_connections(rows):
             st.write(f'↓ Line {event["Line"]}: {event["Event"]}')
         st.download_button("Export trace evidence",csv_bytes(events),"trace.csv","text/csv",on_click="ignore")
     else: st.info("No trace groups found.")
-    st.caption("Capture and debug groups are independent; cross-source matches are not inferred.")
+    st.caption("Candidate references do not establish session identity.")
